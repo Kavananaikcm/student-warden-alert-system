@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Warden Alert System</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React + ReactDOM CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+  <!-- Babel (JSX transformer) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- QR Scanner -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+    * { box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: #0d0f1a; }
+
+    .font-display { font-family: 'Playfair Display', serif; }
+
+    .gold { color: #e2b96f; }
+    .bg-dark { background: #0d0f1a; }
+    .bg-card { background: #151722; }
+    .bg-card2 { background: #1c1f2e; }
+    .border-gold { border-color: #e2b96f; }
+
+    .nav-link {
+      cursor: pointer;
+      padding: 10px 16px;
+      border-radius: 8px;
+      transition: all 0.2s;
+      color: #8892a4;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-link:hover { background: #1c1f2e; color: #e2b96f; }
+    .nav-link.active { background: #1c1f2e; color: #e2b96f; border-left: 3px solid #e2b96f; }
+
+    .stat-card {
+      background: #151722;
+      border: 1px solid #252838;
+      border-radius: 12px;
+      padding: 20px;
+      transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #e2b96f, #c8973d);
+      color: #0d0f1a;
+      font-weight: 600;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-gold:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-gold:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-outline {
+      background: transparent;
+      color: #e2b96f;
+      border: 1px solid #e2b96f;
+      font-weight: 500;
+      padding: 9px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-outline:hover { background: #e2b96f20; }
+
+    .btn-danger {
+      background: #c0392b;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .btn-danger:hover { background: #a93226; }
+
+    .input-field {
+      background: #1c1f2e;
+      border: 1px solid #252838;
+      color: #e8eaf0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      width: 100%;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    .input-field:focus { outline: none; border-color: #e2b96f; }
+    .input-field::placeholder { color: #4a5266; }
+
+    .input-error { border-color: #e74c3c !important; }
+    .error-msg { color: #e74c3c; font-size: 12px; margin-top: 4px; }
+
+    .badge-inside { background: #1a3a2a; color: #4caf50; border: 1px solid #4caf50; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge-outside { background: #3a1a1a; color: #ef5350; border: 1px solid #ef5350; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge-checkin { background: #1a3a2a; color: #4caf50; padding: 3px 10px; border-radius: 20px; font-size: 11px; }
+    .badge-checkout { background: #2a2a1a; color: #ff9800; padding: 3px 10px; border-radius: 20px; font-size: 11px; }
+
+    .table-row { border-bottom: 1px solid #1c1f2e; transition: background 0.1s; }
+    .table-row:hover { background: #1c1f2e; }
+
+    .login-card {
+      background: linear-gradient(145deg, #151722, #1c1f2e);
+      border: 1px solid #252838;
+      border-radius: 16px;
+      padding: 40px;
+      width: 400px;
+    }
+
+    #qr-reader { width: 100% !important; }
+    #qr-reader video { border-radius: 8px; }
+
+    .alert-success { background: #1a3a2a; border: 1px solid #4caf50; color: #4caf50; padding: 12px 16px; border-radius: 8px; margin: 10px 0; }
+    .alert-error { background: #3a1a1a; border: 1px solid #e74c3c; color: #e74c3c; padding: 12px 16px; border-radius: 8px; margin: 10px 0; }
+    .alert-warning { background: #3a2a1a; border: 1px solid #ff9800; color: #ff9800; padding: 12px 16px; border-radius: 8px; margin: 10px 0; }
+
+    .fade-in { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0d0f1a; }
+    ::-webkit-scrollbar-thumb { background: #252838; border-radius: 3px; }
+
+    label { color: #8892a4; font-size: 13px; font-weight: 500; display: block; margin-bottom: 6px; }
+
+    .section-title { font-family: 'Playfair Display', serif; color: #e2b96f; font-size: 22px; margin-bottom: 4px; }
+    .section-sub { color: #4a5266; font-size: 14px; margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+    const API = 'http://localhost:3001';
+
+    // ─── Validation Helpers ──────────────────────────────────
+    function validate(fields) {
+      const errors = {};
+      if (fields.name !== undefined && !/^[a-zA-Z\s]+$/.test(fields.name.trim())) errors.name = 'Name must contain letters only';
+      if (fields.studentId !== undefined && !/^[a-zA-Z0-9]+$/.test(fields.studentId.trim())) errors.studentId = 'Must be alphanumeric (e.g. CS2024)';
+      if (fields.email !== undefined && !fields.email.includes('@')) errors.email = 'Must contain @ symbol';
+      if (fields.phone !== undefined && fields.phone.replace(/\D/g, '').length < 10) errors.phone = 'Minimum 10 digits required';
+      if (fields.parentName !== undefined && !/^[a-zA-Z\s]+$/.test(fields.parentName.trim())) errors.parentName = 'Name must contain letters only';
+      if (fields.parentEmail !== undefined && !fields.parentEmail.includes('@')) errors.parentEmail = 'Must contain @ symbol';
+      if (fields.parentPhone !== undefined && fields.parentPhone.replace(/\D/g, '').length < 10) errors.parentPhone = 'Minimum 10 digits required';
+      return errors;
+    }
+
+    // ─── API Helpers ─────────────────────────────────────────
+    async function apiFetch(path, opts = {}) {
+      try {
+        const res = await fetch(API + path, {
+          headers: { 'Content-Type': 'application/json' },
+          ...opts
+        });
+        return await res.json();
+      } catch {
+        return { success: false, message: 'Cannot connect to server. Make sure server.js is running.' };
+      }
+    }
+
+    // ─── Login Page ───────────────────────────────────────────
+    function LoginPage({ onLogin }) {
+      const [form, setForm] = useState({ username: '', password: '' });
+      const [error, setError] = useState('');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (form.username === 'warden' && form.password === 'warden123') {
+          onLogin();
+        } else {
+          setError('Invalid credentials. Use: warden / warden123');
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-dark flex items-center justify-center" style={{background: 'radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #0d0f1a 70%)'}}>
+          <div className="login-card fade-in">
+            <div className="text-center mb-8">
+              <div className="text-4xl mb-3">🏫</div>
+              <h1 className="font-display text-3xl gold mb-1">Warden Portal</h1>
+              <p className="text-sm" style={{color:'#4a5266'}}>Student Warden Alert System</p>
+            </div>
+            {error && <div className="alert-error text-sm mb-4">{error}</div>}
+            <form onSubmit={handleSubmit}>
+              <div className="mb-4">
+                <label>Username</label>
+                <input className="input-field" placeholder="warden" value={form.username}
+                  onChange={e => setForm({...form, username: e.target.value})} />
+              </div>
+              <div className="mb-6">
+                <label>Password</label>
+                <input type="password" className="input-field" placeholder="••••••••" value={form.password}
+                  onChange={e => setForm({...form, password: e.target.value})} />
+              </div>
+              <button type="submit" className="btn-gold w-full text-center">Login to Dashboard →</button>
+            </form>
+            <p className="text-center text-xs mt-4" style={{color:'#4a5266'}}>Default: warden / warden123</p>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Sidebar ──────────────────────────────────────────────
+    function Sidebar({ page, setPage, onLogout }) {
+      const links = [
+        { id: 'dashboard', icon: '📊', label: 'Dashboard' },
+        { id: 'register', icon: '📝', label: 'Register Student' },
+        { id: 'students', icon: '👥', label: 'All Students' },
+        { id: 'scan', icon: '📷', label: 'QR Scanner' },
+        { id: 'attendance', icon: '📋', label: 'Attendance' },
+        { id: 'settings', icon: '⚙️', label: 'Settings' },
+      ];
+      return (
+        <div style={{width: 220, background: '#0d0f1a', borderRight: '1px solid #1c1f2e', display: 'flex', flexDirection: 'column', minHeight: '100vh'}}>
+          <div style={{padding: '24px 16px 20px', borderBottom: '1px solid #1c1f2e'}}>
+            <div className="text-2xl text-center mb-1">🏫</div>
+            <h2 className="font-display gold text-center text-sm" style={{fontSize: 15}}>Warden Alert</h2>
+            <p className="text-center" style={{color:'#4a5266', fontSize: 11}}>Hostel Management</p>
+          </div>
+          <nav style={{padding: '12px 8px', flex: 1}}>
+            {links.map(l => (
+              <div key={l.id} className={`nav-link ${page === l.id ? 'active' : ''}`} onClick={() => setPage(l.id)}>
+                <span>{l.icon}</span><span>{l.label}</span>
+              </div>
+            ))}
+          </nav>
+          <div style={{padding: '12px 8px', borderTop: '1px solid #1c1f2e'}}>
+            <div className="nav-link" onClick={onLogout} style={{color: '#e74c3c'}}>
+              <span>🚪</span><span>Logout</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Dashboard ────────────────────────────────────────────
+    function Dashboard() {
+      const [data, setData] = useState(null);
+      const [loading, setLoading] = useState(true);
+      const [sending, setSending] = useState(false);
+      const [msg, setMsg] = useState('');
+
+      const load = useCallback(async () => {
+        const res = await apiFetch('/api/dashboard');
+        if (res.totalStudents !== undefined) setData(res);
+        setLoading(false);
+      }, []);
+
+      useEffect(() => { load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, [load]);
+
+      const sendReminders = async () => {
+        setSending(true);
+        const res = await apiFetch('/api/send-reminder', { method: 'POST' });
+        setMsg(res.message || 'Done');
+        setSending(false);
+        setTimeout(() => setMsg(''), 4000);
+      };
+
+      if (loading) return <div className="flex-1 flex items-center justify-center" style={{color:'#4a5266'}}>Loading dashboard...</div>;
+      if (!data) return <div className="flex-1 p-8"><div className="alert-error">Cannot connect to server. Run: <code>node server.js</code></div></div>;
+
+      const stats = [
+        { label: 'Total Students', value: data.totalStudents, icon: '👥', color: '#e2b96f' },
+        { label: 'Inside Hostel', value: data.studentsInside, icon: '🏠', color: '#4caf50' },
+        { label: 'Outside Hostel', value: data.studentsOutside, icon: '🚶', color: '#ef5350' },
+        { label: 'Closing Time', value: data.settings?.weekdayClosingTime || '9:00 PM', icon: '🕐', color: '#ff9800' },
+      ];
+
+      return (
+        <div className="flex-1 p-8 fade-in" style={{overflowY: 'auto'}}>
+          <div className="flex justify-between items-start mb-6">
+            <div>
+              <h2 className="section-title">Dashboard</h2>
+              <p className="section-sub">Real-time hostel status overview</p>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={sendReminders} className="btn-outline" disabled={sending}>
+                {sending ? '⏳ Sending...' : '📧 Send Reminders'}
+              </button>
+              <button onClick={load} className="btn-gold">↻ Refresh</button>
+            </div>
+          </div>
+
+          {msg && <div className="alert-success mb-4">{msg}</div>}
+
+          <div className="grid grid-cols-4 gap-4 mb-8">
+            {stats.map((s, i) => (
+              <div key={i} className="stat-card">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p style={{color:'#4a5266', fontSize: 13}}>{s.label}</p>
+                    <p style={{color: s.color, fontSize: 32, fontWeight: 700, fontFamily:'Playfair Display'}}>{s.value}</p>
+                  </div>
+                  <span style={{fontSize: 28}}>{s.icon}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="stat-card">
+            <h3 style={{color:'#8892a4', fontSize: 14, fontWeight: 600, marginBottom: 16}}>📋 RECENT ACTIVITY</h3>
+            {data.recentActivity?.length === 0 ? (
+              <p style={{color:'#4a5266'}}>No activity yet. Start scanning QR codes.</p>
+            ) : (
+              <table style={{width:'100%', borderCollapse:'collapse'}}>
+                <thead>
+                  <tr style={{borderBottom:'1px solid #252838'}}>
+                    {['Student','ID','Action','Time'].map(h => (
+                      <th key={h} style={{padding:'8px 12px', textAlign:'left', color:'#4a5266', fontSize:12, fontWeight:600}}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.recentActivity.map(r => (
+                    <tr key={r.id} className="table-row">
+                      <td style={{padding:'10px 12px', color:'#e8eaf0', fontSize:14}}>{r.studentName}</td>
+                      <td style={{padding:'10px 12px', color:'#8892a4', fontSize:13}}>{r.studentId}</td>
+                      <td style={{padding:'10px 12px'}}>
+                        <span className={r.action === 'checkin' ? 'badge-checkin' : 'badge-checkout'}>
+                          {r.action === 'checkin' ? '↩ Check In' : '↪ Check Out'}
+                        </span>
+                      </td>
+                      <td style={{padding:'10px 12px', color:'#8892a4', fontSize:13}}>{r.time}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Register Student ─────────────────────────────────────
+    function RegisterStudent() {
+      const [form, setForm] = useState({ name:'', studentId:'', email:'', phone:'', parentName:'', parentEmail:'', parentPhone:'' });
+      const [errors, setErrors] = useState({});
+      const [loading, setLoading] = useState(false);
+      const [result, setResult] = useState(null);
+
+      const set = (k, v) => {
+        setForm(f => ({...f, [k]: v}));
+        setErrors(e => ({...e, [k]: undefined}));
+      };
+
+      const handleSubmit = async () => {
+        const errs = validate(form);
+        if (Object.keys(errs).length) { setErrors(errs); return; }
+        setLoading(true);
+        const res = await apiFetch('/api/students/register', { method: 'POST', body: JSON.stringify(form) });
+        setLoading(false);
+        if (res.success) {
+          setResult(res.student);
+          setForm({ name:'', studentId:'', email:'', phone:'', parentName:'', parentEmail:'', parentPhone:'' });
+        } else {
+          if (res.errors) setErrors(res.errors);
+          else setErrors({ _: res.message });
+        }
+      };
+
+      return (
+        <div className="flex-1 p-8 fade-in" style={{overflowY:'auto'}}>
+          <h2 className="section-title">Register Student</h2>
+          <p className="section-sub">Add a new student to the hostel system</p>
+
+          {errors._ && <div className="alert-error">{errors._}</div>}
+          {result && (
+            <div className="alert-success mb-4">
+              <p className="font-semibold">✅ Student registered successfully!</p>
+              <p style={{fontSize:13, marginTop:4}}>QR Code generated for {result.name}. Confirmation emails sent.</p>
+              <div className="mt-3">
+                <img src={result.qrCode} alt="QR Code" style={{width:120, borderRadius:8, background:'white', padding:6}} />
+                <p style={{fontSize:12, marginTop:4, color:'#8892a4'}}>Student ID: {result.studentId}</p>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-8">
+            <div className="stat-card">
+              <h3 style={{color:'#e2b96f', fontSize:14, fontWeight:600, marginBottom:16}}>👤 STUDENT INFO</h3>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label>Full Name *</label>
+                  <input className={`input-field ${errors.name ? 'input-error' : ''}`} placeholder="John Doe"
+                    value={form.name} onChange={e => set('name', e.target.value)} />
+                  {errors.name && <p className="error-msg">⚠ {errors.name}</p>}
+                </div>
+                <div>
+                  <label>Student ID *</label>
+                  <input className={`input-field ${errors.studentId ? 'input-error' : ''}`} placeholder="CS2024001"
+                    value={form.studentId} onChange={e => set('studentId', e.target.value)} />
+                  {errors.studentId && <p className="error-msg">⚠ {errors.studentId}</p>}
+                </div>
+                <div>
+                  <label>Student Email *</label>
+                  <input className={`input-field ${errors.email ? 'input-error' : ''}`} placeholder="john@college.edu"
+                    value={form.email} onChange={e => set('email', e.target.value)} />
+                  {errors.email && <p className="error-msg">⚠ {errors.email}</p>}
+                </div>
+                <div>
+                  <label>Student Phone *</label>
+                  <input className={`input-field ${errors.phone ? 'input-error' : ''}`} placeholder="9876543210"
+                    value={form.phone} onChange={e => set('phone', e.target.value)} />
+                  {errors.phone && <p className="error-msg">⚠ {errors.phone}</p>}
+                </div>
+              </div>
+            </div>
+            <div className="stat-card">
+              <h3 style={{color:'#e2b96f', fontSize:14, fontWeight:600, marginBottom:16}}>👨‍👩‍👦 PARENT INFO</h3>
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label>Parent Name *</label>
+                  <input className={`input-field ${errors.parentName ? 'input-error' : ''}`} placeholder="Robert Doe"
+                    value={form.parentName} onChange={e => set('parentName', e.target.value)} />
+                  {errors.parentName && <p className="error-msg">⚠ {errors.parentName}</p>}
+                </div>
+                <div>
+                  <label>Parent Email *</label>
+                  <input className={`input-field ${errors.parentEmail ? 'input-error' : ''}`} placeholder="parent@email.com"
+                    value={form.parentEmail} onChange={e => set('parentEmail', e.target.value)} />
+                  {errors.parentEmail && <p className="error-msg">⚠ {errors.parentEmail}</p>}
+                </div>
+                <div>
+                  <label>Parent Phone *</label>
+                  <input className={`input-field ${errors.parentPhone ? 'input-error' : ''}`} placeholder="9876543211"
+                    value={form.parentPhone} onChange={e => set('parentPhone', e.target.value)} />
+                  {errors.parentPhone && <p className="error-msg">⚠ {errors.parentPhone}</p>}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex gap-3">
+            <button onClick={handleSubmit} className="btn-gold" disabled={loading}>
+              {loading ? '⏳ Registering...' : '✅ Register Student'}
+            </button>
+            <button onClick={() => { setForm({ name:'', studentId:'', email:'', phone:'', parentName:'', parentEmail:'', parentPhone:'' }); setErrors({}); setResult(null); }} className="btn-outline">
+              Clear Form
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Students List ────────────────────────────────────────
+    function StudentsList() {
+      const [students, setStudents] = useState([]);
+      const [search, setSearch] = useState('');
+      const [selectedQR, setSelectedQR] = useState(null);
+
+      const load = async () => {
+        const res = await apiFetch('/api/students');
+        if (Array.isArray(res)) setStudents(res);
+      };
+
+      useEffect(() => { load(); }, []);
+
+      const deleteStudent = async (sid) => {
+        if (!confirm('Delete this student?')) return;
+        await apiFetch(`/api/students/${sid}`, { method: 'DELETE' });
+        load();
+      };
+
+      const filtered = students.filter(s =>
+        s.name.toLowerCase().includes(search.toLowerCase()) ||
+        s.studentId.toLowerCase().includes(search.toLowerCase())
+      );
+
+      return (
+        <div className="flex-1 p-8 fade-in" style={{overflowY:'auto'}}>
+          <div className="flex justify-between items-start mb-6">
+            <div>
+              <h2 className="section-title">All Students</h2>
+              <p className="section-sub">{students.length} registered students</p>
+            </div>
+            <input className="input-field" style={{width:220}} placeholder="🔍 Search name or ID..."
+              value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+
+          {selectedQR && (
+            <div style={{position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:50}}
+              onClick={() => setSelectedQR(null)}>
+              <div className="stat-card p-6 text-center" onClick={e => e.stopPropagation()}>
+                <p className="font-display gold text-xl mb-3">{selectedQR.name}</p>
+                <img src={selectedQR.qrCode} alt="QR" style={{width:200, background:'white', padding:8, borderRadius:8}} />
+                <p style={{color:'#8892a4', fontSize:13, marginTop:8}}>ID: {selectedQR.studentId}</p>
+                <button className="btn-outline mt-4" onClick={() => setSelectedQR(null)}>Close</button>
+              </div>
+            </div>
+          )}
+
+          <div className="stat-card">
+            {filtered.length === 0 ? (
+              <p style={{color:'#4a5266', textAlign:'center', padding:'30px 0'}}>
+                {search ? 'No students found.' : 'No students registered yet.'}
+              </p>
+            ) : (
+              <table style={{width:'100%', borderCollapse:'collapse'}}>
+                <thead>
+                  <tr style={{borderBottom:'1px solid #252838'}}>
+                    {['Name','ID','Email','Phone','Status','QR','Actions'].map(h => (
+                      <th key={h} style={{padding:'8px 12px', textAlign:'left', color:'#4a5266', fontSize:12, fontWeight:600}}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map(s => (
+                    <tr key={s.id} className="table-row">
+                      <td style={{padding:'10px 12px', color:'#e8eaf0', fontSize:14}}>{s.name}</td>
+                      <td style={{padding:'10px 12px', color:'#8892a4', fontSize:13}}>{s.studentId}</td>
+                      <td style={{padding:'10px 12px', color:'#8892a4', fontSize:13}}>{s.email}</td>
+                      <td style={{padding:'10px 12px', color:'#8892a4', fontSize:13}}>{s.phone}</td>
+                      <td style={{padding:'10px 12px'}}><span className={s.isInside ? 'badge-inside' : 'badge-outside'}>{s.isInside ? '🏠 Inside' : '🚶 Outside'}</span></td>
+                      <td style={{padding:'10px 12px'}}>
+                        <button className="btn-outline" style={{padding:'4px 10px', fontSize:12}} onClick={() => setSelectedQR(s)}>View QR</button>
+                      </td>
+                      <td style={{padding:'10px 12px'}}>
+                        <button className="btn-danger" onClick={() => deleteStudent(s.studentId)}>Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── QR Scanner ───────────────────────────────────────────
+    function QRScanner() {
+      const [scanning, setScanning] = useState(false);
+      const [manualId, setManualId] = useState('');
+      const [result, setResult] = useState(null);
+      const [error, setError] = useState('');
+      const scannerRef = useRef(null);
+      const html5QrRef = useRef(null);
+
+      const processId = async (studentId) => {
+        setError('');
+        const res = await apiFetch('/api/scan', { method: 'POST', body: JSON.stringify({ studentId }) });
+        if (res.success) {
+          setResult(res);
+          setTimeout(() => setResult(null), 5000);
+        } else {
+          setError(res.message);
+        }
+      };
+
+      const startScanner = async () => {
+        setScanning(true);
+        setResult(null);
+        setError('');
+        setTimeout(async () => {
+          try {
+            html5QrRef.current = new Html5Qrcode('qr-reader');
+            await html5QrRef.current.start(
+              { facingMode: 'environment' },
+              { fps: 10, qrbox: { width: 250, height: 250 } },
+              (text) => {
+                try {
+                  const data = JSON.parse(text);
+                  if (data.studentId) processId(data.studentId);
+                } catch { processId(text); }
+                stopScanner();
+              },
+              () => {}
+            );
+          } catch (e) {
+            setError('Camera access denied or not available. Use manual entry below.');
+            setScanning(false);
+          }
+        }, 100);
+      };
+
+      const stopScanner = async () => {
+        if (html5QrRef.current) {
+          try { await html5QrRef.current.stop(); } catch {}
+          html5QrRef.current = null;
+        }
+        setScanning(false);
+      };
+
+      useEffect(() => { return () => { if (html5QrRef.current) html5QrRef.current.stop().catch(()=>{}); }; }, []);
+
+      return (
+        <div className="flex-1 p-8 fade-in" style={{overflowY:'auto'}}>
+          <h2 className="section-title">QR Scanner</h2>
+          <p className="section-sub">Scan student QR codes for check-in / check-out</p>
+
+          <div className="grid grid-cols-2 gap-6">
+            <div className="stat-card">
+              <h3 style={{color:'#e2b96f', fontSize:14, fontWeight:600, marginBottom:16}}>📷 CAMERA SCANNER</h3>
+              <div id="qr-reader" style={{width:'100%', borderRadius:8, overflow:'hidden', minHeight: scanning ? 280 : 0}}></div>
+              <div className="mt-4 flex gap-3">
+                {!scanning ? (
+                  <button onClick={startScanner} className="btn-gold">📷 Start Camera Scan</button>
+                ) : (
+                  <button onClick={stopScanner} className="btn-danger">⏹ Stop Scanner</button>
+                )}
+              </div>
+              {scanning && <p className="text-sm mt-2 pulse" style={{color:'#e2b96f'}}>● Scanning... Point QR code at camera</p>}
+            </div>
+
+            <div className="stat-card">
+              <h3 style={{color:'#e2b96f', fontSize:14, fontWeight:600, marginBottom:16}}>⌨️ MANUAL ENTRY</h3>
+              <label>Student ID</label>
+              <input className="input-field" placeholder="Enter student ID (e.g. CS2024001)"
+                value={manualId} onChange={e => setManualId(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { processId(manualId); setManualId(''); } }} />
+              <button className="btn-gold mt-4" onClick={() => { processId(manualId); setManualId(''); }}>
+                ✅ Record Entry/Exit
+              </button>
+              <p style={{color:'#4a5266', fontSize:12, marginTop:8}}>Press Enter or click button to record</p>
+
+              {error && <div className="alert-error mt-4">{error}</div>}
+              {result && (
+                <div className={`mt-4 ${result.lateAlert ? 'alert-warning' : 'alert-success'}`}>
+                  <p className="font-semibold text-lg">
+                    {result.action === 'checkin' ? '↩ Checked In' : '↪ Checked Out'}
+                  </p>
+                  <p style={{fontSize:14, marginTop:4}}>{result.student?.name} ({result.student?.studentId})</p>
+                  {result.lateAlert && (
+                    <p style={{fontSize:13, marginTop:6}}>⚠️ LATE ENTRY — Parent has been notified!</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Attendance ───────────────────────────────────────────
+    function Attendance() {
+      const [records, setRecords] = useState([]);
+      const [filter, setFilter] = useState('all');
+
+      const load = async () => {
+        const res = await apiFetch('/api/attendance');
+        if (Array.isArray(res)) setRecords(res);
+      };
+
+      useEffect(() => { load(); }, []);
+
+      const filtered = filter === 'all' ? records : records.filter(r => r.action === filter);
+
+      return (
+        <div className="flex-1 p-8 fade-in" style={{overflowY:'auto'}}>
+          <div className="flex justify-between items-start mb-6">
+            <div>
+              <h2 className="section-title">Attendance Records</h2>
+              <p className="section-sub">{records.length} total records</p>
+            </div>
+            <div className="flex gap-2">
+              {['all','checkin','checkout'].map(f => (
+                <button key={f} onClick={() => setFilter(f)}
+                  className={filter === f ? 'btn-gold' : 'btn-outline'}
+                  style={{padding:'8px 14px', fontSize:13}}>
+                  {f === 'all' ? 'All' : f === 'checkin' ? '↩ Check-ins' : '↪ Check-outs'}
+                </button>
+              ))}
+              <button onClick={load} className="btn-outline">↻</button>
+            </div>
+          </div>
+          <div className="stat-card">
+            {filtered.length === 0 ? (
+              <p style={{color:'#4a5266', textAlign:'center', padding:'30px 0'}}>No records found.</p>
+            ) : (
+              <table style={{width:'100%', borderCollapse:'collapse'}}>
+                <thead>
+                  <tr style={{borderBottom:'1px solid #252838'}}>
+                    {['#','Student Name','Student ID','Action','Date & Time'].map(h => (
+                      <th key={h} style={{padding:'8px 12px', textAlign:'left', color:'#4a5266', fontSize:12, fontWeight:600}}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((r, i) => (
+                    <tr key={r.id} className="table-row">
+                      <td style={{padding:'10px 12px', color:'#4a5266', fontSize:13}}>{i+1}</td>
+                      <td style={{padding:'10px 12px', color:'#e8eaf0', fontSize:14}}>{r.studentName}</td>
+                      <td style={{padding:'10px 12px', color:'#8892a4', fontSize:13}}>{r.studentId}</td>
+                      <td style={{padding:'10px 12px'}}>
+                        <span className={r.action === 'checkin' ? 'badge-checkin' : 'badge-checkout'}>
+                          {r.action === 'checkin' ? '↩ Check In' : '↪ Check Out'}
+                        </span>
+                      </td>
+                      <td style={{padding:'10px 12px', color:'#8892a4', fontSize:13}}>
+                        {new Date(r.timestamp).toLocaleString('en-IN', { dateStyle:'medium', timeStyle:'short' })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Settings ─────────────────────────────────────────────
+    function Settings() {
+      const [settings, setSettings] = useState({
+        weekdayCheckinTime: '06:00', weekdayClosingTime: '21:00',
+        weekendCheckinTime: '06:00', weekendClosingTime: '22:00',
+        reminderMinutesBefore: 5
+      });
+      const [msg, setMsg] = useState('');
+      const [loading, setLoading] = useState(false);
+
+      useEffect(async () => {
+        const res = await apiFetch('/api/settings');
+        if (res.weekdayClosingTime) setSettings(res);
+      }, []);
+
+      const save = async () => {
+        setLoading(true);
+        const res = await apiFetch('/api/settings', { method: 'PUT', body: JSON.stringify(settings) });
+        setLoading(false);
+        if (res.success) { setMsg('✅ Settings saved successfully!'); setTimeout(() => setMsg(''), 3000); }
+        else setMsg('❌ Failed to save settings.');
+      };
+
+      const TimeField = ({ label, k }) => (
+        <div>
+          <label>{label}</label>
+          <input type="time" className="input-field" value={settings[k] || ''}
+            onChange={e => setSettings(s => ({...s, [k]: e.target.value}))} />
+        </div>
+      );
+
+      return (
+        <div className="flex-1 p-8 fade-in" style={{overflowY:'auto'}}>
+          <h2 className="section-title">Settings</h2>
+          <p className="section-sub">Configure hostel timings and reminder preferences</p>
+          {msg && <div className={msg.startsWith('✅') ? 'alert-success' : 'alert-error'}>{msg}</div>}
+          <div className="grid grid-cols-2 gap-6 mt-4">
+            <div className="stat-card">
+              <h3 style={{color:'#e2b96f', fontSize:14, fontWeight:600, marginBottom:16}}>📅 WEEKDAY TIMINGS (Mon–Fri)</h3>
+              <div className="flex flex-col gap-4">
+                <TimeField label="Check-in Opens" k="weekdayCheckinTime" />
+                <TimeField label="Hostel Closing Time" k="weekdayClosingTime" />
+              </div>
+            </div>
+            <div className="stat-card">
+              <h3 style={{color:'#e2b96f', fontSize:14, fontWeight:600, marginBottom:16}}>🌙 WEEKEND TIMINGS (Sat–Sun)</h3>
+              <div className="flex flex-col gap-4">
+                <TimeField label="Check-in Opens" k="weekendCheckinTime" />
+                <TimeField label="Hostel Closing Time" k="weekendClosingTime" />
+              </div>
+            </div>
+            <div className="stat-card">
+              <h3 style={{color:'#e2b96f', fontSize:14, fontWeight:600, marginBottom:16}}>📧 REMINDER SETTINGS</h3>
+              <div>
+                <label>Send Reminder (Minutes Before Closing)</label>
+                <input type="number" className="input-field" min="1" max="60"
+                  value={settings.reminderMinutesBefore}
+                  onChange={e => setSettings(s => ({...s, reminderMinutesBefore: parseInt(e.target.value)}))} />
+                <p style={{color:'#4a5266', fontSize:12, marginTop:6}}>
+                  Reminder will be sent to all outside students this many minutes before closing.
+                </p>
+              </div>
+            </div>
+            <div className="stat-card">
+              <h3 style={{color:'#e2b96f', fontSize:14, fontWeight:600, marginBottom:16}}>ℹ️ SYSTEM INFO</h3>
+              <div className="flex flex-col gap-2" style={{fontSize:13, color:'#8892a4'}}>
+                <p>🔄 Reminder flags reset daily at midnight</p>
+                <p>📬 Late entry alerts go to parent email</p>
+                <p>🔐 Login: warden / warden123</p>
+                <p>📡 API: http://localhost:3001</p>
+              </div>
+            </div>
+          </div>
+          <button className="btn-gold mt-6" onClick={save} disabled={loading}>
+            {loading ? '⏳ Saving...' : '💾 Save All Settings'}
+          </button>
+        </div>
+      );
+    }
+
+    // ─── Main App ─────────────────────────────────────────────
+    function App() {
+      const [loggedIn, setLoggedIn] = useState(() => sessionStorage.getItem('warden_auth') === 'true');
+      const [page, setPage] = useState('dashboard');
+
+      const login = () => { sessionStorage.setItem('warden_auth','true'); setLoggedIn(true); };
+      const logout = () => { sessionStorage.removeItem('warden_auth'); setLoggedIn(false); };
+
+      if (!loggedIn) return <LoginPage onLogin={login} />;
+
+      const pages = { dashboard: <Dashboard />, register: <RegisterStudent />, students: <StudentsList />, scan: <QRScanner />, attendance: <Attendance />, settings: <Settings /> };
+
+      return (
+        <div style={{display:'flex', minHeight:'100vh', background:'#0d0f1a'}}>
+          <Sidebar page={page} setPage={setPage} onLogout={logout} />
+          {pages[page] || <Dashboard />}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
